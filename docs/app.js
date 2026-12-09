@@ -3,7 +3,7 @@ const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 const button=(act,label,black=false)=>'<button data-act="'+act+'" class="'+(black?'black':'')+'">'+label+'</button>';
 const empty=(icon,title,note)=>'<div class="empty"><b aria-hidden="true">'+icon+'</b><div><strong>'+title+'</strong><p>'+note+'</p></div></div>';
 let state={},mode,next,shown='';
-const API='https://kfkcaoevwyiombmxfvwl.supabase.co/functions/v1/api/';
+const API='https://zkcrmiixgrtznvmkllju.supabase.co/functions/v1/api/';
 async function api(path,data){
   const headers={},token=localStorage.getItem('g2053-token');
   if(token)headers.Authorization='Bearer '+token;
