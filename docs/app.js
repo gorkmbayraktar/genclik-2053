@@ -137,6 +137,13 @@ document.addEventListener('submit',async e=>{
   }catch(err){$('#error').textContent=err.message}finally{submit.disabled=false}
 });
 $('#close').onclick=()=>$('#modal').close();
+// Telefonda "Takımlar": yalnızca takımlar görünür, tekrar basınca ana sayfaya dönülür.
+$('#teamsView').onclick=()=>{
+  const only=document.body.classList.toggle('only-teams');
+  $('#teamsView').textContent=only?'Ana sayfa':'Takımlar';
+  $('#teamsView').setAttribute('aria-pressed',only);
+  scrollTo(0,0);
+};
 $('#modal').addEventListener('close',()=>{next=null});
 document.addEventListener('click',async e=>{
   const el=e.target.closest('button');if(!el)return;
