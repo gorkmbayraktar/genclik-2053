@@ -1,0 +1,4 @@
+project_id = "genclik2053"
+
+[functions.api]
+verify_jwt = false
