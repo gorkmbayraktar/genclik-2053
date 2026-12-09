@@ -139,6 +139,11 @@ export function createHandler(query, env) {
     return url.href;
   }
 
+  // Yalnızca birebir aynı ad reddedilir (ArKhe ve Arkhe farklı sayılır). Adını değiştirmeyen takım engellenmez.
+  async function freeName(name, ownId = '') {
+    if (await one('SELECT 1 AS x FROM app.teams WHERE name=$1 AND id<>$2 AND NOT EXISTS(SELECT 1 FROM app.teams WHERE id=$2 AND name=$1)', name, ownId)) fail('Bu takım adı kullanılıyor. Lütfen başka bir ad yaz.', 409);
+  }
+
   async function post(path, input, user, request, ip) {
     if (path === '/api/register') return register(input, ip);
     if (path === '/api/login') return login(input, ip);
@@ -182,6 +187,7 @@ export function createHandler(query, env) {
     const team = await one('SELECT id FROM app.teams WHERE captain=$1', user.id);
     if (path === '/api/create') {
       named('Takım adı');
+      if (!team) await freeName(name);
       if (!await run("INSERT INTO app.teams(id,name,logo,portrait,captain,created) VALUES($1,$2,$3,'',$4,$5) ON CONFLICT(captain) DO NOTHING", id, name, pic, user.id, Date.now())) fail('Zaten bir takımın var.', 409);
       return { ok: true };
     }
@@ -190,6 +196,7 @@ export function createHandler(query, env) {
       await run('DELETE FROM app.teams WHERE id=$1', team.id);
     } else if (path === '/api/edit') {
       named('Takım adı');
+      await freeName(name, team.id);
       await run("UPDATE app.teams SET name=$1,logo=CASE WHEN $2::boolean THEN '' ELSE COALESCE(NULLIF($3,''),logo) END WHERE id=$4", name, clear, pic, team.id);
     } else if (path === '/api/captain-photo') {
       named('Kaptan adı');
