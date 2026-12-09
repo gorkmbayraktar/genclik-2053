@@ -26,7 +26,7 @@ function teamCard(t){
   const owner=state.own?.id===t.id;
   const people=t.members.map(m=>'<div class="person">'+avatar('portrait',m.id,m.photo,m.name)+'<span>'+esc(m.name)+'</span>'+(owner?'<button data-member-edit="'+m.id+'">Düzenle</button><button data-member-remove="'+m.id+'">Çıkar</button>':'')+'</div>').join('');
   const controls=owner?'<div class="actions">'+button('edit','Takımı düzenle')+button('captain-photo','Kaptanı düzenle')+button('member','Üye ekle')+'</div>':'';
-  return '<details class="card team-card" data-team="'+t.id+'"><summary>'+esc(t.name)+'</summary>'+(t.logo?'<img class="team-logo" src="'+API+'image/logo/'+t.id+'" alt="Takım logosu">':'')+'<div class="person">'+avatar('captain',t.id,t.portrait,t.captain)+'<span>'+esc(t.captain)+' · Kaptan</span></div>'+people+controls+adminTeamControls(t)+'</details>';
+  return '<details class="card team-card" data-team="'+t.id+'"><summary>'+(t.logo?'<img class="team-logo" src="'+API+'image/logo/'+t.id+'" alt="Takım logosu">':'')+esc(t.name)+'</summary><div class="person">'+avatar('captain',t.id,t.portrait,t.captain)+'<span>'+esc(t.captain)+' · Kaptan</span></div>'+people+controls+adminTeamControls(t)+'</details>';
 }
 async function refresh(){
   const expanded=new Set(Array.from(document.querySelectorAll('.team-card[open]'),el=>el.dataset.team));
