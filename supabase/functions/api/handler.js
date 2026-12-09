@@ -248,6 +248,8 @@ export function createHandler(query, env) {
         const data = await image(picture[1], picture[2]);
         const headers = { 'Cache-Control': 'public, no-cache', ETag: `"${await digest(data)}"` };
         if (request.headers.get('If-None-Match') === headers.ETag) return new Response(null, { status: 304, headers });
+        // ?indir: tarayıcı görseli açmak yerine dosya olarak kaydeder.
+        if (picture[1] === 'photo' && url.searchParams.has('indir')) headers['Content-Disposition'] = `attachment; filename="genclik2053-${picture[2].slice(0, 8)}.jpg"`;
         return new Response(Uint8Array.from(atob(data), c => c.charCodeAt(0)), { headers: { ...headers, 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' } });
       }
 

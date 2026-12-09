@@ -143,3 +143,4 @@ button{color:#12345c;border-color:#b8cbdd;background:#fff}button:hover{border-co
     display: none;
   }
 }
+.download{display:inline-block;background:#103966;color:#fff;border:1px solid #103966;border-radius:7px;padding:8px 13px;font-size:14px;font-weight:650}

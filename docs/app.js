@@ -42,7 +42,7 @@ async function refresh(){
   document.querySelectorAll('.team-card').forEach(el=>{el.open=expanded.has(el.dataset.team)});
 }
 function input(label,name,type='text',required=true,max=80){
-  return '<label>'+label+'<input name="'+name+'" type="'+type+'" '+(required?'required ':'')+' maxlength="'+max+'" '+(type==='file'?'accept="image/jpeg,image/png,image/webp"':'')+'></label>';
+  return '<label>'+label+'<input name="'+name+'" type="'+type+'" '+(required?'required ':'')+' maxlength="'+max+'" '+(type==='file'?'accept="image/jpeg,image/png"':'')+'></label>';
 }
 function teamPanel(){
   next='team';
@@ -83,7 +83,7 @@ function openForm(action,memberId){
   }else if(action==='reset'){
     fields='<p>Bu adres kayıtlıysa e-postana gelen 8 karakterli kodu 10 dakika içinde gir.</p>'+input('E-posta','email','email',true,254)+input('Sıfırlama kodu','code','text',true,8)+input('Yeni şifre (en az 8 karakter)','password','password',true,128);
   }else if(action==='photo'){
-    fields='<p>Fotoğrafını daha sonra bu tarayıcıdan silebilirsin. Silme yetkisi tarayıcı verilerinde saklanır.</p>'+input('Fotoğraf','image','file')+input('Açıklama (isteğe bağlı)','name','text',false,140);
+    fields='<p>Fotoğrafını daha sonra bu tarayıcıdan silebilirsin. Silme yetkisi tarayıcı verilerinde saklanır.</p>'+input('Fotoğraf (JPG veya PNG, en fazla 10 MB)','image','file')+input('Açıklama (isteğe bağlı)','name','text',false,140);
   }else if(action==='create'){
     fields=input('Takım adı','name')+input('Takım logosu (isteğe bağlı)','image','file',false);
   }else if(action==='edit'){
@@ -103,8 +103,9 @@ function openForm(action,memberId){
   if(!$('#modal').open)$('#modal').showModal();
 }
 async function encode(file){
-  if(file.size>20000000)throw Error('20 MB veya daha küçük bir görsel seç.');
-  const bitmap=await createImageBitmap(file).catch(()=>{throw Error('Bu görsel açılamadı. JPEG, PNG veya WebP seç.')});
+  if(!['image/jpeg','image/png'].includes(file.type))throw Error('Yalnızca JPG veya PNG yükleyebilirsin.');
+  if(file.size>10*1024*1024)throw Error('En fazla 10 MB boyutunda bir görsel seç.');
+  const bitmap=await createImageBitmap(file).catch(()=>{throw Error('Bu görsel açılamadı. JPG veya PNG seç.')});
   try{
     const ratio=Math.min(1,1500/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement('canvas');
@@ -164,7 +165,7 @@ document.addEventListener('click',async e=>{
     }catch(err){($('#modal').open?$('#error'):$('#status')).textContent=err.message}
   }else if(el.dataset.photo){
     const p=state.photos.find(p=>p.id===el.dataset.photo);$('#title').textContent=p.caption||'Etkinlik fotoğrafı';$('#error').textContent='';
-    $('#inside').innerHTML='<img alt="'+esc(p.caption||'Hackathon fotoğrafı')+'" src="'+API+'image/photo/'+p.id+'">'+removeButton(p);$('#modal').showModal();
+    $('#inside').innerHTML='<img alt="'+esc(p.caption||'Hackathon fotoğrafı')+'" src="'+API+'image/photo/'+p.id+'"><div class="actions"><a class="download" href="'+API+'image/photo/'+p.id+'?indir" download>Fotoğrafı indir</a>'+removeButton(p)+'</div>';$('#modal').showModal();
   }else if(el.dataset.act==='logout'){
     try{await api('logout',{});await refresh();if($('#modal').open)$('#modal').close()}catch(err){$('#status').textContent=err.message}
   }else if(el.dataset.act)openForm(el.dataset.act);
