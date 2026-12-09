@@ -11,37 +11,20 @@ button{color:#12345c;border-color:#b8cbdd;background:#fff}button:hover{border-co
 @media(max-width:700px){.hero{grid-template-columns:1fr;padding:20px;gap:21px}.hero-text{max-width:none}.hero h1{font-size:42px;margin:10px 0}.hero h1 br{display:none}.hero h1 em:before{content:' '}.hero p{max-width:none}.event-poster{width:100%}}
 .team-card{align-self:start;padding:0}.team-card summary{padding:15px 20px;cursor:pointer;font-weight:700}.team-card[open]{padding-bottom:15px}.team-card .person,.team-card .actions,.team-logo{margin:10px 16px}.team-card .person{flex-wrap:wrap}.team-card .person button{font-size:12px}.team-logo{max-width:90px;max-height:70px}.image-clear{display:flex;align-items:center;gap:8px}.image-clear input{width:auto}.team-card summary:focus-visible{outline:2px solid #2186a1}
 .header-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}#teamsView{display:none}
-@media (max-width: 700px) {
-  header {
-    align-items: flex-start;
-    flex-wrap: nowrap;
-    gap: 9px;
-    padding: 10px 0;
-  }
+@media(max-width:700px){#teamsView{display:block}body.only-teams .hero,body.only-teams #galeri{display:none}}
 
-  .brand {
-    flex-shrink: 0;
-  }
-
-  .header-right {
-    min-width: 0;
-  }
-
-  #account {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  #account:empty {
-    display: none;
-  }
-
-  #teamsView {
-    display: block;
-  }
-
-  body.only-teams .hero,
-  body.only-teams #galeri {
-    display: none;
-  }
+/* Telefon düzeni */
+@media(max-width:700px){
+header,main{width:calc(100% - 28px)}
+header{flex-direction:column;align-items:stretch;gap:12px;min-height:0;padding:14px 0}
+.brand{justify-content:center;font-size:22px}.brand b{font-size:30px;line-height:1}
+.header-right{margin:0;align-items:stretch;gap:8px}
+#account{margin:0;flex-wrap:wrap;gap:8px}#account:empty{display:none}#account button{flex:1 1 40%}
+.header-right button{min-height:44px;font-size:15px}
+.hero{margin:14px 0 22px;padding:14px;gap:14px;text-align:center}
+.event-poster{order:-1}
+.hero small{display:none}.hero h1{font-size:clamp(28px,9vw,40px);line-height:1.1;margin:0 0 8px}
+.hero p{font-size:15px;margin:0 0 14px}.hero .black{width:100%;min-height:46px;font-size:15px}
+.heading{margin:20px 0 12px}h2{font-size:22px}
+.empty{padding:14px;gap:12px}.empty p{font-size:14px}
 }
