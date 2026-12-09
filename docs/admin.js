@@ -34,20 +34,22 @@ async function usersPanel(){
     const {users,banned}=await api('users',{});
     const row=x=>'<div class="person"><span>'+esc(x.name)+' · '+esc(x.email)+(x.team?' · '+esc(x.team):'')+(x.admin?' · <strong>Yönetici</strong>':'')+'</span>'
       +(x.admin?'<button data-admin-set="'+x.id+'" data-value="">Yetkiyi al</button>'
-        :'<button data-admin-set="'+x.id+'" data-value="1">Yönetici yap</button><button data-ban="'+x.id+'" data-label="'+esc(x.email)+'">Sil ve engelle</button>')+'</div>';
+        :'<button data-admin-set="'+x.id+'" data-value="1">Yönetici yap</button><button data-user-delete="'+x.id+'" data-label="'+esc(x.email)+'">Sil</button><button data-ban="'+x.id+'" data-label="'+esc(x.email)+'">Sil ve engelle</button>')+'</div>';
     $('#inside').innerHTML=users.map(row).join('')
       +(banned.length?'<p><strong>Engellenenler</strong></p>'+banned.map(x=>'<div class="person"><span>'+esc(x.email)+'</span><button data-unban="'+esc(x.email)+'">Engeli kaldır</button></div>').join(''):'');
   }catch(err){$('#error').textContent=err.message}
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest('button');if(!el)return;
-  const {ban,unban,adminSet,teamDelete}=el.dataset;
+  const {ban,unban,adminSet,teamDelete,userDelete}=el.dataset;
   if(el.dataset.users!==undefined){await usersPanel();return}
-  if(ban||unban||adminSet){
+  if(ban||unban||adminSet||userDelete){
     if(ban&&!confirm(el.dataset.label+' silinip engellensin mi? Hesabı ve takımı geri getirilemez.'))return;
+    if(userDelete&&!confirm(el.dataset.label+' silinsin mi? Hesabı ve takımı geri getirilemez. Aynı e-postayla yeniden kayıt olabilir.'))return;
     if(adminSet&&!confirm(el.dataset.value?'Bu kişiye yönetici yetkisi verilsin mi?':'Bu hesabın yönetici yetkisi alınsın mı?'))return;
     try{
       if(ban)await api('ban-user',{id:ban});
+      else if(userDelete)await api('delete-user',{id:userDelete});
       else if(unban)await api('unban',{email:unban});
       else await api('set-admin',{id:adminSet,value:!!el.dataset.value});
       await refresh();

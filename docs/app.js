@@ -73,19 +73,15 @@ function openForm(action,memberId){
     card.open=true;card.scrollIntoView({block:'center'});card.querySelector('summary').focus();return;
   }
   if(action==='team'){teamPanel();return}
-  if(!state.user && !['login','register','photo','forgot','reset'].includes(action)){next=action;action='login'}
+  if(!state.user && !['login','register','photo'].includes(action)){next=action;action='login'}
   mode=action;
-  const titles={'edit-member':'Üyeyi düzenle',forgot:'Sıfırlama kodu gönder',reset:'Şifreyi sıfırla',login:'Kaptan girişi',register:'Kaptan kaydı',photo:'Ortak galeriye fotoğraf ekle',create:'Takım oluştur',edit:'Takımı düzenle',member:'Ekibine üye ekle','captain-photo':'Kaptanı düzenle'};
+  const titles={'edit-member':'Üyeyi düzenle',login:'Kaptan girişi',register:'Kaptan kaydı',photo:'Ortak galeriye fotoğraf ekle',create:'Takım oluştur',edit:'Takımı düzenle',member:'Ekibine üye ekle','captain-photo':'Kaptanı düzenle'};
   $('#title').textContent=titles[action];$('#error').textContent='';
   let fields='';
   const team=state.teams?.find(t=>t.id===state.own?.id);
   const member=team?.members.find(m=>m.id===memberId);
   if(action==='login'||action==='register'){
     fields=(action==='register'?input('Adın','name'):'')+input('E-posta','email','email',true,254)+input('Şifre (en az 8 karakter)','password','password',true,128);
-  }else if(action==='forgot'){
-    fields=input('Hesabının e-posta adresi','email','email',true,254);
-  }else if(action==='reset'){
-    fields='<p>Bu adres kayıtlıysa e-postana gelen 8 karakterli kodu 10 dakika içinde gir.</p>'+input('E-posta','email','email',true,254)+input('Sıfırlama kodu','code','text',true,8)+input('Yeni şifre (en az 8 karakter)','password','password',true,128);
   }else if(action==='photo'){
     fields='<p>Fotoğrafını daha sonra bu tarayıcıdan silebilirsin. Silme yetkisi tarayıcı verilerinde saklanır.</p>'+input('Fotoğraf (JPG veya PNG, en fazla 10 MB)','image','file')+input('Açıklama (isteğe bağlı)','name','text',false,140);
   }else if(action==='create'){
@@ -99,10 +95,9 @@ function openForm(action,memberId){
     fields+='<label class="image-clear"><input name="clearImage" type="checkbox">Mevcut görseli kaldır</label>';
   }
   if(action==='edit-member')fields+='<input type="hidden" name="member" value="'+esc(memberId)+'">';
-  $('#inside').innerHTML='<form>'+fields+'<button class="black">'+esc(action==='photo'?'Galeride paylaş':action==='member'||action==='captain-photo'?'Kaydet':titles[action])+'</button></form>'+(action==='login'?button('forgot','Şifremi unuttum')+'<p>Hesabın yok mu? '+button('register','Kayıt ol')+'</p>':'');
+  $('#inside').innerHTML='<form>'+fields+'<button class="black">'+esc(action==='photo'?'Galeride paylaş':action==='member'||action==='captain-photo'?'Kaydet':titles[action])+'</button></form>'+(action==='login'?'<p>Hesabın yok mu? '+button('register','Kayıt ol')+'</p>':'');
   if(action==='edit-member'){$('#inside input[name=name]').value=member.name;$('#inside input[name=linkedin]').value=member.linkedin||''}
   if(action==='captain-photo'){$('#inside input[name=name]').value=team.captain;$('#inside input[name=linkedin]').value=team.linkedin||''}
-  if(action==='reset')$('#inside').insertAdjacentHTML('beforeend',button('forgot','Yeni kod iste'));
   if(action==='edit')$('#inside input[name=name]').value=state.teams.find(t=>t.id===state.own.id).name;
   if(!$('#modal').open)$('#modal').showModal();
 }
@@ -134,8 +129,6 @@ document.addEventListener('submit',async e=>{
       localStorage.setItem('g2053-delete-'+id,values.key);
     }
     await api(action,values);
-    if(action==='forgot'){openForm('reset');$('#inside input[name=email]').value=values.email;return}
-    if(action==='reset'){openForm('login');$('#inside input[name=email]').value=values.email;$('#error').textContent='Şifren güncellendi. Yeni şifrenle giriş yapabilirsin.';return}
     await refresh();
     if((action==='login'||action==='register')&&next){const pending=next;next=null;openForm(pending==='team'&&!state.own?'create':pending)}
     else{$('#modal').close();if(action==='photo')$('#galeri').scrollIntoView();if(['member','create','edit','captain-photo'].includes(action))$('#takimlar').scrollIntoView()}

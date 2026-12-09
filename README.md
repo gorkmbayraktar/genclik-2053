@@ -35,5 +35,4 @@ Yalnızca etkinlik için site adresi değişmesin isteniyorsa 3 ve 4. adımlar y
 
 - Ücretsiz Supabase projesi bir süre kullanılmazsa duraklatılır. Etkinlikten önce siteyi açıp kontrol et.
 - Ücretsiz veritabanı 500 MB'tır; galeri sınıra yaklaşınca yüklemeyi durdurur.
-- "Şifremi unuttum" için `RESEND_API_KEY` ve `RESET_FROM` gizli değişkenleri gerekir.
 - Sitede ad, e-posta ve fotoğraf tutulur. Katılımcılara bildir, isteyeni sil.

@@ -73,41 +73,6 @@ export function createHandler(query, env) {
     return startSession(user);
   }
 
-  async function resetPassword(input, ip, issue) {
-    await limit('reset:' + ip, 20, 60);
-    const email = readEmail(input);
-    const now = Date.now();
-    const user = await one('SELECT id FROM app.users WHERE email=$1', email);
-    if (issue) {
-      if (!env.RESEND_API_KEY || !env.RESET_FROM) fail('E-posta gönderimi henüz yapılandırılmadı.', 503);
-      if (!user) return { ok: true };
-      const code = random(4).toUpperCase(), nonce = random(16);
-      const issued = await run('INSERT INTO app.password_resets AS r VALUES($1,$2,$3,$4,$5,0) ON CONFLICT(user_id) DO UPDATE SET nonce=excluded.nonce,proof=excluded.proof,issued=excluded.issued,expires=excluded.expires,attempts=0 WHERE r.issued<=$6',
-        user.id, nonce, await passwordHash(code, nonce), now, now + 600000, now - 60000);
-      if (issued) {
-        try {
-          const sent = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.RESET_FROM, to: [email], subject: 'Gençlik 2053 şifre sıfırlama kodu', text: 'Şifre sıfırlama kodun: ' + code + '\nBu kod 10 dakika geçerlidir.' }) });
-          if (!sent.ok) throw Error('delivery');
-        } catch {
-          await run('UPDATE app.password_resets SET expires=0 WHERE user_id=$1 AND nonce=$2', user.id, nonce);
-          fail('Kod gönderilemedi. Bir dakika sonra yeniden dene.', 503);
-        }
-      }
-      return { ok: true };
-    }
-    const code = String(input.code ?? '').trim().toUpperCase();
-    const password = readPassword(input);
-    const invalid = 'Kod geçersiz veya süresi dolmuş.';
-    if (!user || !/^[0-9A-F]{8}$/.test(code)) fail(invalid);
-    const reset = await one('UPDATE app.password_resets SET attempts=attempts+1 WHERE user_id=$1 AND attempts<5 AND expires>$2 RETURNING nonce,proof', user.id, now);
-    if (!reset || !secureEquals(await passwordHash(code, reset.nonce), reset.proof)) fail(invalid);
-    const salt = random(16);
-    if (!await run('DELETE FROM app.password_resets WHERE user_id=$1 AND nonce=$2', user.id, reset.nonce)) fail(invalid);
-    await run('UPDATE app.users SET password=$1 WHERE id=$2', `${salt}:${await passwordHash(password, salt)}`, user.id);
-    await run('DELETE FROM app.sessions WHERE user_id=$1', user.id);
-    return { ok: true };
-  }
-
   async function event(user) {
     const teams = await all('SELECT t.id,t.name,length(t.logo)>0 AS logo,length(t.portrait)>0 AS portrait,COALESCE(t.captain_name,u.name) AS captain,t.captain_linkedin AS linkedin FROM app.teams t JOIN app.users u ON u.id=t.captain ORDER BY t.created DESC');
     const members = await all('SELECT id,team,name,linkedin,length(portrait)>0 AS photo FROM app.roster ORDER BY created');
@@ -143,7 +108,8 @@ export function createHandler(query, env) {
         else if (!await run('UPDATE app.users SET is_admin=false WHERE id=$1 AND (SELECT count(*) FROM app.users WHERE is_admin)>1', id)) fail('Son yöneticinin yetkisi alınamaz.', 409);
       } else {
         if (target.is_admin) fail('Yönetici hesabı silinemez. Önce yetkisini al.', 409);
-        await run('INSERT INTO app.banned VALUES($1,$2) ON CONFLICT DO NOTHING', target.email, Date.now());
+        // delete-user yalnızca siler; ban-user e-postayı da engeller.
+        if (path === '/api/ban-user') await run('INSERT INTO app.banned VALUES($1,$2) ON CONFLICT DO NOTHING', target.email, Date.now());
         await run('DELETE FROM app.users WHERE id=$1 AND NOT is_admin', id);
       }
     }
@@ -176,7 +142,6 @@ export function createHandler(query, env) {
   async function post(path, input, user, request, ip) {
     if (path === '/api/register') return register(input, ip);
     if (path === '/api/login') return login(input, ip);
-    if (path === '/api/forgot' || path === '/api/reset') return resetPassword(input, ip, path === '/api/forgot');
     if (path === '/api/logout') {
       if (token(request)) await run('DELETE FROM app.sessions WHERE token=$1', await digest(token(request)));
       return { user: null };
@@ -205,7 +170,7 @@ export function createHandler(query, env) {
       await run('UPDATE app.users SET is_admin=true WHERE id=$1', user.id);
       return { ok: true };
     }
-    if (['/api/users', '/api/remove-team', '/api/ban-user', '/api/unban', '/api/set-admin'].includes(path)) {
+    if (['/api/users', '/api/remove-team', '/api/delete-user', '/api/ban-user', '/api/unban', '/api/set-admin'].includes(path)) {
       if (!user.is_admin) fail('Yönetici yetkisi gerekli.', 403);
       return adminAction(path, input);
     }
