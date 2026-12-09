@@ -44,6 +44,10 @@ button{color:#12345c;border-color:#b8cbdd;background:#fff}button:hover{border-co
     line-height: 1.2;
   }
 
+  .brand-mark {
+    width: 32px;
+  }
+
   .header-right {
     align-items: stretch;
     width: 100%;
