@@ -1,1 +1,62 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://kfkcaoevwyiombmxfvwl.supabase.co; connect-src https://kfkcaoevwyiombmxfvwl.supabase.co; base-uri 'none'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gençlik 2053 · Hackathon</title><link rel="stylesheet" href="style.css"><script defer src="admin.js"></script><script defer src="app.js"></script></head><body><header><a href="./" class="brand"><b>✳</b> Gençlik <i>2053</i></a><div id="account"></div></header><main><section class="hero"><div class="hero-text"><small>GENÇLİK 2053</small><h1>Hackathon<br><em>albümü</em></h1><p>Yapay Zeka ve İnovasyon Hackathonu’nda çektiğin kareleri ortak galeride paylaş.</p><button data-act="photo" class="black">＋ Fotoğraf ekle</button></div><div class="event-poster"><img src="afis.png" width="1118" height="550" alt="Yapay Zeka ve İnovasyon Hackathonu, Milli Teknoloji Hamlesi, Gençlik 2053 etkinlik afişi"></div></section><section id="galeri"><div class="heading"><h2>Etkinlik galerisi</h2><small id="count"></small></div><div id="photos" class="grid"></div></section><section id="takimlar"><div class="heading"><h2>Takımlar</h2></div><div id="teams" class="grid"></div></section><p id="status" role="status"></p></main><dialog id="modal" aria-labelledby="title"><button id="close" aria-label="Kapat">×</button><h2 id="title"></h2><div id="inside"></div><p id="error" role="alert"></p></dialog></body></html>
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self';
+                 img-src 'self' https://zkcrmiixgrtznvmkllju.supabase.co;
+                 connect-src https://zkcrmiixgrtznvmkllju.supabase.co;
+                 base-uri 'none';
+                 form-action 'self'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gençlik 2053 · Hackathon</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="admin.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a href="./" class="brand"><b>✳</b> Gençlik <i>2053</i></a>
+    <div id="account"></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <small>GENÇLİK 2053</small>
+        <h1>Hackathon<br><em>albümü</em></h1>
+        <p>Yapay Zeka ve İnovasyon Hackathonu’nda çektiğin kareleri ortak galeride paylaş.</p>
+        <button data-act="photo" class="black">＋ Fotoğraf ekle</button>
+      </div>
+      <div class="event-poster">
+        <img src="afis.png" width="1118" height="550"
+             alt="Yapay Zeka ve İnovasyon Hackathonu, Milli Teknoloji Hamlesi, Gençlik 2053 etkinlik afişi">
+      </div>
+    </section>
+
+    <section id="galeri">
+      <div class="heading">
+        <h2>Etkinlik galerisi</h2>
+        <small id="count"></small>
+      </div>
+      <div id="photos" class="grid"></div>
+    </section>
+
+    <section id="takimlar">
+      <div class="heading">
+        <h2>Takımlar</h2>
+      </div>
+      <div id="teams" class="grid"></div>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+
+  <dialog id="modal" aria-labelledby="title">
+    <button id="close" aria-label="Kapat">×</button>
+    <h2 id="title"></h2>
+    <div id="inside"></div>
+    <p id="error" role="alert"></p>
+  </dialog>
+</body>
+</html>
