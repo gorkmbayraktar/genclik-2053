@@ -109,8 +109,8 @@ export function createHandler(query, env) {
   }
 
   async function event(user) {
-    const teams = await all('SELECT t.id,t.name,length(t.logo)>0 AS logo,length(t.portrait)>0 AS portrait,COALESCE(t.captain_name,u.name) AS captain FROM app.teams t JOIN app.users u ON u.id=t.captain ORDER BY t.created DESC');
-    const members = await all('SELECT id,team,name,length(portrait)>0 AS photo FROM app.roster ORDER BY created');
+    const teams = await all('SELECT t.id,t.name,length(t.logo)>0 AS logo,length(t.portrait)>0 AS portrait,COALESCE(t.captain_name,u.name) AS captain,t.captain_linkedin AS linkedin FROM app.teams t JOIN app.users u ON u.id=t.captain ORDER BY t.created DESC');
+    const members = await all('SELECT id,team,name,linkedin,length(portrait)>0 AS photo FROM app.roster ORDER BY created');
     for (const team of teams) team.members = members.filter(m => m.team === team.id);
     const photos = await all('SELECT id,caption FROM app.photos ORDER BY created DESC');
     const own = user ? await one('SELECT id FROM app.teams WHERE captain=$1', user.id) : null;
@@ -161,6 +161,18 @@ export function createHandler(query, env) {
     return pic;
   }
 
+  // Alan hiç gönderilmediyse null döner (mevcut link korunur); boş metin linki kaldırır.
+  function readLinkedin(input) {
+    if (input.linkedin === undefined) return null;
+    const value = String(input.linkedin).trim();
+    if (!value) return '';
+    let url;
+    try { url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value); } catch { url = null; }
+    if (value.length > 200 || !url || !/(^|\.)linkedin\.com$/.test(url.hostname) || url.pathname === '/' || url.username || url.password || url.port) fail('Geçerli bir LinkedIn profil linki gir (örnek: linkedin.com/in/adin).');
+    url.protocol = 'https:';
+    return url.href;
+  }
+
   async function post(path, input, user, request, ip) {
     if (path === '/api/register') return register(input, ip);
     if (path === '/api/login') return login(input, ip);
@@ -209,24 +221,26 @@ export function createHandler(query, env) {
       return { ok: true };
     }
     if (!team) fail('Takım kaptanı olmalısın.', 403);
-    if (path === '/api/edit') {
+    if (path === '/api/delete-own-team') {
+      await run('DELETE FROM app.teams WHERE id=$1', team.id);
+    } else if (path === '/api/edit') {
       named('Takım adı');
       await run("UPDATE app.teams SET name=$1,logo=CASE WHEN $2::boolean THEN '' ELSE COALESCE(NULLIF($3,''),logo) END WHERE id=$4", name, clear, pic, team.id);
     } else if (path === '/api/captain-photo') {
       named('Kaptan adı');
-      await run("UPDATE app.teams SET captain_name=$1,portrait=CASE WHEN $2::boolean THEN '' ELSE COALESCE(NULLIF($3,''),portrait) END WHERE id=$4", name, clear, pic, team.id);
+      await run("UPDATE app.teams SET captain_name=$1,portrait=CASE WHEN $2::boolean THEN '' ELSE COALESCE(NULLIF($3,''),portrait) END,captain_linkedin=COALESCE($5,captain_linkedin) WHERE id=$4", name, clear, pic, team.id, readLinkedin(input));
     } else if (path === '/api/member') {
       named('Üye adı');
       const { n } = await one('SELECT count(*)::int AS n FROM app.roster WHERE team=$1', team.id);
       if (n >= 30) fail('Bir takımda en fazla 30 üye olabilir.');
-      await run('INSERT INTO app.roster VALUES($1,$2,$3,$4,$5)', id, team.id, name, pic, Date.now());
+      await run('INSERT INTO app.roster(id,team,name,portrait,created,linkedin) VALUES($1,$2,$3,$4,$5,$6)', id, team.id, name, pic, Date.now(), readLinkedin(input) ?? '');
     } else if (path === '/api/edit-member' || path === '/api/remove-member') {
       const member = String(input.member ?? '');
       let changed;
       if (path === '/api/remove-member') changed = await run('DELETE FROM app.roster WHERE id=$1 AND team=$2', member, team.id);
       else {
         named('Üye adı');
-        changed = await run("UPDATE app.roster SET name=$1,portrait=CASE WHEN $2::boolean THEN '' ELSE COALESCE(NULLIF($3,''),portrait) END WHERE id=$4 AND team=$5", name, clear, pic, member, team.id);
+        changed = await run("UPDATE app.roster SET name=$1,portrait=CASE WHEN $2::boolean THEN '' ELSE COALESCE(NULLIF($3,''),portrait) END,linkedin=COALESCE($6,linkedin) WHERE id=$4 AND team=$5", name, clear, pic, member, team.id, readLinkedin(input));
       }
       if (!changed) fail('Üye bulunamadı veya düzenleme yetkin yok.', 403);
     } else fail('Bulunamadı.', 404);

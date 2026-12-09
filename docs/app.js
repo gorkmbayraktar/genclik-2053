@@ -18,15 +18,18 @@ async function api(path,data){
 function avatar(type,id,has,name){
   return has?'<img class="avatar" alt="" src="'+API+'image/'+type+'/'+id+'">':'<span class="avatar">'+esc(name?.slice(0,1))+'</span>';
 }
+function nameBlock(name,linkedin){
+  return '<span class="who"><span>'+name+'</span>'+(linkedin?'<a href="'+esc(linkedin)+'" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>':'')+'</span>';
+}
 function removeButton(photo){
   return state.admin || localStorage.getItem('g2053-delete-'+photo.id)
     ? '<button data-remove="'+photo.id+'">'+(state.admin?'Fotoğrafı sil':'Fotoğrafımı sil')+'</button>' : '';
 }
 function teamCard(t){
   const owner=state.own?.id===t.id;
-  const people=t.members.map(m=>'<div class="person">'+avatar('portrait',m.id,m.photo,m.name)+'<span>'+esc(m.name)+'</span>'+(owner?'<button data-member-edit="'+m.id+'">Düzenle</button><button data-member-remove="'+m.id+'">Çıkar</button>':'')+'</div>').join('');
-  const controls=owner?'<div class="actions">'+button('edit','Takımı düzenle')+button('captain-photo','Kaptanı düzenle')+button('member','Üye ekle')+'</div>':'';
-  return '<details class="card team-card" data-team="'+t.id+'"><summary>'+(t.logo?'<img class="team-logo" src="'+API+'image/logo/'+t.id+'" alt="Takım logosu">':'')+esc(t.name)+'</summary><div class="person">'+avatar('captain',t.id,t.portrait,t.captain)+'<span>'+esc(t.captain)+' · Kaptan</span></div>'+people+controls+adminTeamControls(t)+'</details>';
+  const people=t.members.map(m=>'<div class="person">'+avatar('portrait',m.id,m.photo,m.name)+nameBlock(esc(m.name),m.linkedin)+(owner?'<button data-member-edit="'+m.id+'">Düzenle</button><button data-member-remove="'+m.id+'">Çıkar</button>':'')+'</div>').join('');
+  const controls=owner?'<div class="actions">'+button('edit','Takımı düzenle')+button('captain-photo','Kaptanı düzenle')+button('member','Üye ekle')+'<button data-own-delete>Takımımı sil</button></div>':'';
+  return '<details class="card team-card" data-team="'+t.id+'"><summary>'+(t.logo?'<img class="team-logo" src="'+API+'image/logo/'+t.id+'" alt="Takım logosu">':'')+esc(t.name)+'</summary><div class="person">'+avatar('captain',t.id,t.portrait,t.captain)+nameBlock(esc(t.captain)+' · Kaptan',t.linkedin)+'</div>'+people+controls+adminTeamControls(t)+'</details>';
 }
 async function refresh(){
   const expanded=new Set(Array.from(document.querySelectorAll('.team-card[open]'),el=>el.dataset.team));
@@ -44,6 +47,7 @@ async function refresh(){
 function input(label,name,type='text',required=true,max=80){
   return '<label>'+label+'<input name="'+name+'" type="'+type+'" '+(required?'required ':'')+' maxlength="'+max+'" '+(type==='file'?'accept="image/jpeg,image/png"':'')+'></label>';
 }
+const linkedinInput=()=>input('LinkedIn linki (isteğe bağlı)','linkedin','text',false,200);
 function teamPanel(){
   next='team';
   $('#title').textContent=state.own?'Takım yönetimi':'Takım ekle';
@@ -89,15 +93,15 @@ function openForm(action,memberId){
   }else if(action==='edit'){
     fields=input('Takım adı','name')+input('Yeni logo (isteğe bağlı)','image','file',false);
   }else if(action==='member'||action==='edit-member'){
-    fields=input('Üyenin adı','name')+input('Üye fotoğrafı (isteğe bağlı)','image','file',false);
-  }else fields=input('Kaptanın görünen adı','name')+input('Yeni fotoğraf (isteğe bağlı)','image','file',false);
+    fields=input('Üyenin adı','name')+linkedinInput()+input('Üye fotoğrafı (isteğe bağlı)','image','file',false);
+  }else fields=input('Kaptanın görünen adı','name')+linkedinInput()+input('Yeni fotoğraf (isteğe bağlı)','image','file',false);
   if((action==='edit'&&team?.logo)||(action==='captain-photo'&&team?.portrait)||(action==='edit-member'&&member?.photo)){
     fields+='<label class="image-clear"><input name="clearImage" type="checkbox">Mevcut görseli kaldır</label>';
   }
   if(action==='edit-member')fields+='<input type="hidden" name="member" value="'+esc(memberId)+'">';
   $('#inside').innerHTML='<form>'+fields+'<button class="black">'+esc(action==='photo'?'Galeride paylaş':action==='member'||action==='captain-photo'?'Kaydet':titles[action])+'</button></form>'+(action==='login'?button('forgot','Şifremi unuttum')+'<p>Hesabın yok mu? '+button('register','Kayıt ol')+'</p>':'');
-  if(action==='edit-member')$('#inside input[name=name]').value=member.name;
-  if(action==='captain-photo')$('#inside input[name=name]').value=team.captain;
+  if(action==='edit-member'){$('#inside input[name=name]').value=member.name;$('#inside input[name=linkedin]').value=member.linkedin||''}
+  if(action==='captain-photo'){$('#inside input[name=name]').value=team.captain;$('#inside input[name=linkedin]').value=team.linkedin||''}
   if(action==='reset')$('#inside').insertAdjacentHTML('beforeend',button('forgot','Yeni kod iste'));
   if(action==='edit')$('#inside input[name=name]').value=state.teams.find(t=>t.id===state.own.id).name;
   if(!$('#modal').open)$('#modal').showModal();
@@ -152,6 +156,11 @@ document.addEventListener('click',async e=>{
   if(el.dataset.memberRemove){
     if(!confirm('Bu üyeyi takım kadrosundan çıkarmak istiyor musun?'))return;
     try{await api('remove-member',{member:el.dataset.memberRemove});await refresh()}catch(err){$('#status').textContent=err.message}
+    return;
+  }
+  if(el.dataset.ownDelete!==undefined){
+    if(!confirm('Takımın ve tüm üyeleri silinsin mi? Bu işlem geri alınamaz.'))return;
+    try{await api('delete-own-team',{});await refresh();$('#status').textContent='Takımın silindi. Yeni bir takım kurabilirsin.'}catch(err){$('#status').textContent=err.message}
     return;
   }
   if(el.dataset.remove){

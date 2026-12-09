@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS app.teams(
 CREATE TABLE IF NOT EXISTS app.roster(
   id text PRIMARY KEY, team text NOT NULL REFERENCES app.teams(id) ON DELETE CASCADE,
   name text NOT NULL, portrait text NOT NULL, created bigint NOT NULL);
+-- LinkedIn adresleri (boş metin: link yok).
+ALTER TABLE app.teams ADD COLUMN IF NOT EXISTS captain_linkedin text NOT NULL DEFAULT '';
+ALTER TABLE app.roster ADD COLUMN IF NOT EXISTS linkedin text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS app.photos(
   id text PRIMARY KEY, caption text NOT NULL, image text NOT NULL, created bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS app.password_resets(
