@@ -1,4 +1,4 @@
-# Gençlik 2053 · Hackathon albümü
+# Karevion · Gençlik 2053 hackathon albümü
 
 Katılımcılar hesap açmadan fotoğraf yükler; takım kaptanları kendi takımlarını yönetir.
 
@@ -13,8 +13,8 @@ Aşağıda `KULLANICI` GitHub kullanıcı adın, `PROJE` Supabase proje kimliği
 
 1. GitHub'da bu depoyu **Fork** ile kopyala, sonra bilgisayarına indir:
 
-       git clone https://github.com/KULLANICI/genclik-2053.git
-       cd genclik-2053
+       git clone https://github.com/KULLANICI/karevion.git
+       cd karevion
 
 2. Supabase'de yeni bir proje aç. **SQL Editor** bölümüne `supabase/schema.sql` dosyasının tamamını yapıştırıp çalıştır.
 3. `docs/app.js`, `docs/kure.js`, `docs/index.html` ve `docs/kure.html` içinde `zkcrmiixgrtznvmkllju` geçen her yeri `PROJE` ile değiştir.
@@ -30,7 +30,7 @@ Aşağıda `KULLANICI` GitHub kullanıcı adın, `PROJE` Supabase proje kimliği
        git commit -am "Kendi Supabase projeme bağla"
        git push
 
-6. GitHub'da **Settings → Pages** altında `main` dalını ve `/docs` klasörünü seç. Site birkaç dakika sonra `https://KULLANICI.github.io/genclik-2053/` adresinde açılır.
+6. GitHub'da **Settings → Pages** altında `main` dalını ve `/docs` klasörünü seç. Site birkaç dakika sonra `https://KULLANICI.github.io/karevion/` adresinde açılır.
 
 ## Yönetici
 
@@ -46,7 +46,7 @@ Yeni sahibin GitHub ve Supabase hesabı olmalı. Sırayla:
 
 1. **Site:** Yeni sahip sitede kayıt olur. Sen **Kullanıcılar → Yönetici yap** dersin.
 2. **Supabase:** Yeni sahip seni kendi organizasyonuna davet eder. Sen projede **Project Settings → General → Transfer project** ile projeyi o organizasyona aktarırsın. Proje adresi değişmez, veriler korunur.
-3. **GitHub:** Depoda **Settings → Danger Zone → Transfer ownership**. Aktarımdan sonra yeni sahip **Settings → Pages** altında `main` dalı ve `/docs` klasörünün seçili olduğunu kontrol eder. Site adresi `https://YENI-KULLANICI.github.io/genclik-2053/` olur.
+3. **GitHub:** Depoda **Settings → Danger Zone → Transfer ownership**. Aktarımdan sonra yeni sahip **Settings → Pages** altında `main` dalı ve `/docs` klasörünün seçili olduğunu kontrol eder. Site adresi `https://YENI-KULLANICI.github.io/karevion/` olur.
 4. **Zorunlu ayar:** Supabase'de **Edge Functions → Secrets** bölümünde `SITE_ORIGIN` değerini `https://YENI-KULLANICI.github.io` yap (sonunda `/` ve depo adı olmadan, küçük harflerle). Yapılmazsa sitede giriş ve yükleme çalışmaz.
 5. **Güvenlik:** Yeni sahip `ADMIN_KEY` değerini değiştirir, sonra senin hesabından **Yetkiyi al** der.
 6. Sen Supabase organizasyonundan ayrılır ve eski erişim token'larını silersin.
