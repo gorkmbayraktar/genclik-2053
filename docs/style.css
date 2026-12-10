@@ -155,3 +155,5 @@ button{color:#12345c;border-color:#b8cbdd;background:#fff}button:hover{border-co
   #photos .card img.thumb{display:block;height:auto;aspect-ratio:1;border-radius:0}
   #photos .card>p,#photos .card>button[data-remove]{display:none}
 }
+.header-right{flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px}#account{margin-left:0}.sphere-link{border:1px solid #b8cbdd;background:#fff;color:#12345c;border-radius:7px;padding:8px 13px;font-size:14px;font-weight:650;text-align:center}
+@media (max-width:700px){.header-right>#account{flex:1 0 100%}.header-right>.sphere-link,.header-right>#teamsView{flex:1;min-height:44px}.sphere-link{display:grid;place-items:center}}

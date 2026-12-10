@@ -1,0 +1,10 @@
+*{box-sizing:border-box;margin:0}
+body{background:#0b1030;color:#f4f5ff;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:16px;text-align:center}
+h1{font-size:min(10vw,64px);line-height:1.05}h1 b{color:#ff7a3d}
+canvas{touch-action:none;cursor:grab;width:min(94vw,68vh);aspect-ratio:1}
+p{opacity:.7}
+a{color:inherit}
+.back{position:absolute;top:12px;left:14px;padding:8px 0;opacity:.85;text-decoration:none;font-size:15px}
+#box{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#box img{max-width:92vw;max-height:80vh;border-radius:14px}
+button{border:0;border-radius:99px;padding:10px 22px;font-size:16px}

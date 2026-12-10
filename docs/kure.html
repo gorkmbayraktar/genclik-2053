@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self';
+                 img-src 'self' https://zkcrmiixgrtznvmkllju.supabase.co;
+                 connect-src https://zkcrmiixgrtznvmkllju.supabase.co;
+                 base-uri 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gençlik 2053 · Küre</title>
+  <link rel="stylesheet" href="kure.css?v=1">
+  <script defer src="kure.js?v=1"></script>
+</head>
+<body>
+  <a class="back" href="./">← Ana sayfa</a>
+  <h1>GENÇLİK <b>2053</b></h1>
+  <canvas id="c" width="900" height="900" aria-label="Döner fotoğraf küresi"></canvas>
+  <p id="note" role="status">Fotoğraflar yükleniyor…</p>
+  <div id="box"><img id="big" alt="Seçilen fotoğraf"><button id="close">Kapat</button></div>
+</body>
+</html>
