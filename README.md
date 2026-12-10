@@ -29,9 +29,12 @@ Yalnızca etkinlik için site adresi değişmesin isteniyorsa 3 ve 4. adımlar y
 ## Değişiklik yayınlama
 
 - Sayfalar: `docs/` içindeki değişikliği `git push` ile gönder.
-- Sunucu: `npx supabase functions deploy api --project-ref kfkcaoevwyiombmxfvwl --use-api --no-verify-jwt`
+- Sunucu: `npx supabase functions deploy api --project-ref zkcrmiixgrtznvmkllju --use-api --no-verify-jwt`
 
 ## Notlar
+
+- Takımlar kaptan dahil en fazla 4 kişidir.
+- `schema.sql` değiştiyse sunucu kodundan **önce** veritabanında çalıştır.
 
 - Ücretsiz Supabase projesi bir süre kullanılmazsa duraklatılır. Etkinlikten önce siteyi açıp kontrol et.
 - Ücretsiz veritabanı 500 MB'tır; galeri sınıra yaklaşınca yüklemeyi durdurur.

@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS app.banned(email text PRIMARY KEY, created bigint NOT
 CREATE TABLE IF NOT EXISTS app.hits(key text NOT NULL, at bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS hits_key ON app.hits(key, at);
 
+-- Galeride gösterilen küçük resim (boş: eski fotoğraf, büyüğü gösterilir).
+ALTER TABLE app.photos ADD COLUMN IF NOT EXISTS thumb text NOT NULL DEFAULT '';
+
 ALTER TABLE app.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.teams ENABLE ROW LEVEL SECURITY;

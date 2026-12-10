@@ -4,6 +4,7 @@ const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16)
 const random = size => hex(crypto.getRandomValues(new Uint8Array(size)));
 const digest = async value => hex(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
 const MAX_PHOTO_CHARS = 350_000_000; // ücretsiz veritabanı 500 MB
+const MAX_MEMBERS = 3; // kaptanla birlikte takım en fazla 4 kişi
 
 class Failure extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const fail = (message, status) => { throw new Failure(message, status); };
@@ -18,6 +19,9 @@ function secureEquals(a, b) {
   for (let index = 0; index < a.length; index++) difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
   return difference === 0;
 }
+
+// Aradaki sunucular ETag'i W/ ile işaretleyebilir.
+const unchanged = (request, etag) => request.headers.get('If-None-Match')?.replace(/^W\//, '') === etag;
 
 export function createHandler(query, env) {
   const all = async (sql, ...params) => (await query(sql, params)).rows;
@@ -74,8 +78,8 @@ export function createHandler(query, env) {
   }
 
   async function event(user) {
-    const teams = await all('SELECT t.id,t.name,length(t.logo)>0 AS logo,length(t.portrait)>0 AS portrait,COALESCE(t.captain_name,u.name) AS captain,t.captain_linkedin AS linkedin FROM app.teams t JOIN app.users u ON u.id=t.captain ORDER BY t.created DESC');
-    const members = await all('SELECT id,team,name,linkedin,length(portrait)>0 AS photo FROM app.roster ORDER BY created');
+    const teams = await all('SELECT t.id,t.name,octet_length(t.logo)>0 AS logo,octet_length(t.portrait)>0 AS portrait,COALESCE(t.captain_name,u.name) AS captain,t.captain_linkedin AS linkedin FROM app.teams t JOIN app.users u ON u.id=t.captain ORDER BY t.created DESC');
+    const members = await all('SELECT id,team,name,linkedin,octet_length(portrait)>0 AS photo FROM app.roster ORDER BY created');
     for (const team of teams) team.members = members.filter(m => m.team === team.id);
     const photos = await all('SELECT id,caption FROM app.photos ORDER BY created DESC');
     const own = user ? await one('SELECT id FROM app.teams WHERE captain=$1', user.id) : null;
@@ -83,7 +87,7 @@ export function createHandler(query, env) {
   }
 
   async function image(kind, id) {
-    const [table, column] = { captain: ['teams', 'portrait'], logo: ['teams', 'logo'], portrait: ['roster', 'portrait'], photo: ['photos', 'image'] }[kind];
+    const [table, column] = { captain: ['teams', 'portrait'], logo: ['teams', 'logo'], portrait: ['roster', 'portrait'], photo: ['photos', 'image'], thumb: ['photos', "COALESCE(NULLIF(thumb,''),image)"] }[kind];
     const row = await one(`SELECT ${column} AS data FROM app.${table} WHERE id=$1`, id);
     if (!row?.data) fail('Görsel bulunamadı.', 404);
     return row.data;
@@ -116,9 +120,8 @@ export function createHandler(query, env) {
     return { ok: true };
   }
 
-  function readImage(input) {
-    const pic = input.image ?? '';
-    if (typeof pic !== 'string' || pic.length > 1900000) fail('Görsel çok büyük.');
+  function readImage(pic = '', max = 600_000) {
+    if (typeof pic !== 'string' || pic.length > max) fail('Görsel çok büyük. Sayfayı yenileyip tekrar dene.');
     if (pic) {
       let binary;
       try { binary = atob(pic); } catch { fail('Geçersiz görsel.'); }
@@ -153,13 +156,14 @@ export function createHandler(query, env) {
     }
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     if (path === '/api/photo') {
-      await limit('photo:' + ip, 150, 60);
-      const pic = readImage(input);
+      // Etkinlikte herkes aynı Wi-Fi'de, yani aynı IP'de olabilir.
+      await limit('photo:' + ip, 1500, 60);
+      const pic = readImage(input.image), thumb = readImage(input.thumb, 100_000);
       if (!pic || name.length > 140) fail('Fotoğraf seç ve açıklamayı 140 karakterle sınırla.');
       if (typeof input.key !== 'string' || !/^[a-f0-9]{64}$/.test(input.key)) fail('Silme anahtarı eksik.');
-      const { used } = await one('SELECT COALESCE(sum(length(image)),0)::int AS used FROM app.photos');
-      if (used + pic.length > MAX_PHOTO_CHARS) fail('Galeri doldu. Yöneticiye haber ver.', 507);
-      await run('INSERT INTO app.photos VALUES($1,$2,$3,$4)', await digest(input.key), name, pic, Date.now());
+      const { used } = await one('SELECT COALESCE(sum(octet_length(image)+octet_length(thumb)),0)::int AS used FROM app.photos');
+      if (used + pic.length + thumb.length > MAX_PHOTO_CHARS) fail('Galeri doldu. Yöneticiye haber ver.', 507);
+      await run('INSERT INTO app.photos(id,caption,image,created,thumb) VALUES($1,$2,$3,$4,$5)', await digest(input.key), name, pic, Date.now(), thumb);
       return { ok: true };
     }
     if (path === '/api/remove-photo') {
@@ -180,7 +184,7 @@ export function createHandler(query, env) {
       return adminAction(path, input);
     }
 
-    const pic = readImage(input);
+    const pic = readImage(input.image);
     const clear = input.clearImage === 'on';
     const id = crypto.randomUUID();
     const named = what => { if (!name || name.length > 80) fail(`${what} 1–80 karakter olmalı.`); };
@@ -204,7 +208,7 @@ export function createHandler(query, env) {
     } else if (path === '/api/member') {
       named('Üye adı');
       const { n } = await one('SELECT count(*)::int AS n FROM app.roster WHERE team=$1', team.id);
-      if (n >= 30) fail('Bir takımda en fazla 30 üye olabilir.');
+      if (n >= MAX_MEMBERS) fail('Bir takım kaptan dahil en fazla 4 kişi olabilir.');
       await run('INSERT INTO app.roster(id,team,name,portrait,created,linkedin) VALUES($1,$2,$3,$4,$5,$6)', id, team.id, name, pic, Date.now(), readLinkedin(input) ?? '');
     } else if (path === '/api/edit-member' || path === '/api/remove-member') {
       const member = String(input.member ?? '');
@@ -229,11 +233,13 @@ export function createHandler(query, env) {
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
 
-      const picture = path.match(/^\/api\/image\/(logo|portrait|captain|photo)\/([a-f0-9-]+)$/);
+      const picture = path.match(/^\/api\/image\/(logo|portrait|captain|photo|thumb)\/([a-f0-9-]+)$/);
       if (picture && request.method === 'GET') {
         const data = await image(picture[1], picture[2]);
-        const headers = { 'Cache-Control': 'public, no-cache', ETag: `"${await digest(data)}"` };
-        if (request.headers.get('If-None-Match') === headers.ETag) return new Response(null, { status: 304, headers });
+        // Galeri fotoğrafları hiç değişmez; takım görselleri aynı adreste değişebilir.
+        const fixed = picture[1] === 'photo' || picture[1] === 'thumb';
+        const headers = { 'Cache-Control': fixed ? 'public, max-age=86400' : 'public, no-cache', ETag: `"${await digest(data)}"` };
+        if (unchanged(request, headers.ETag)) return new Response(null, { status: 304, headers });
         // ?indir: tarayıcı görseli açmak yerine dosya olarak kaydeder.
         if (picture[1] === 'photo' && url.searchParams.has('indir')) headers['Content-Disposition'] = `attachment; filename="genclik2053-${picture[2].slice(0, 8)}.jpg"`;
         return new Response(Uint8Array.from(atob(data), c => c.charCodeAt(0)), { headers: { ...headers, 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' } });
@@ -250,7 +256,13 @@ export function createHandler(query, env) {
 
       const value = token(request);
       const user = value ? await one('SELECT u.id,u.name,u.is_admin FROM app.sessions s JOIN app.users u ON u.id=s.user_id WHERE s.token=$1 AND s.expires>$2', await digest(value), Date.now()) : null;
-      if (request.method === 'GET') return json(await event(user));
+      if (request.method === 'GET') {
+        // Liste değişmediyse 304 döner; 30 saniyelik yoklamalar kota harcamaz.
+        const body = JSON.stringify(await event(user));
+        const headers = { ...cors, Vary: 'Origin, Authorization', 'Cache-Control': 'private, no-cache', ETag: `"${await digest(body)}"` };
+        if (unchanged(request, headers.ETag)) return new Response(null, { status: 304, headers });
+        return new Response(body, { headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
       const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'yok';
       return json(await post(path, input, user, request, ip));
     } catch (error) {
